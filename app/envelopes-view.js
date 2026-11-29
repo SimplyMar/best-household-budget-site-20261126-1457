@@ -1,7 +1,6 @@
-// Zero-based envelopes page (#/envelopes): quick -$25/+$25 steppers, inline editor, 50/30/20 guardrail, and rebalance bar.
+// Zero-based envelopes workbench (#/envelopes): steppers, inline editor, P1/P2 paycheck tags, 50/30/20 bar, and rebalance.
 
-import { formatMoney, monthLabel } from "./budget-math.js";
-import { escapeHtml } from "./charts.js";
+import { escapeHtml, formatMoney, monthLabel } from "./budget-math.js";
 
 export function renderEnvelopesPage(state, summary, filterGroup = "all") {
   const overspentList = summary.envelopes.filter((e) => e.overspent);
@@ -16,11 +15,13 @@ export function renderEnvelopesPage(state, summary, filterGroup = "all") {
     filterGroup === "all" || filterGroup === "overspent" ? true : g.id === filterGroup
   ));
 
+  const hasReady = summary.readyToAssign > 0.01;
+
   return `
   <section class="page-hero-bar">
     <div>
       <h1 class="page-title">Zero-Based Envelopes</h1>
-      <p class="page-sub">${escapeHtml(monthLabel(state.activeMonth))} · Assign every dollar a concrete household job; unspent reserves roll forward.</p>
+      <p class="page-sub">${escapeHtml(monthLabel(state.activeMonth))} · Rollover pool ${formatMoney(summary.rolloverTotal)} · Paycheck 1 (${formatMoney(summary.paycheck1Assigned)}) &amp; Paycheck 2 (${formatMoney(summary.paycheck2Assigned)}).</p>
     </div>
     <div class="zero-equation" aria-label="Zero-based budget equation">
       <div><span>Income</span><strong>${formatMoney(summary.income)}</strong></div>
@@ -31,6 +32,7 @@ export function renderEnvelopesPage(state, summary, filterGroup = "all") {
         <span>Ready to Assign</span>
         <strong>${formatMoney(summary.readyToAssign)}</strong>
       </div>
+      ${hasReady ? `<button type="button" class="btn btn-primary btn-sm" data-action="auto-assign-ready">Auto-Assign</button>` : ""}
     </div>
   </section>
 
@@ -48,10 +50,10 @@ export function renderEnvelopesPage(state, summary, filterGroup = "all") {
       `).join("")}
     </div>
     <div class="guardrail-ratios">
-      <span>50/30/20 Check:</span>
+      <span>50/30/20:</span>
       <strong>${summary.needsSharePct}% Needs</strong> ·
       <strong>${summary.wantsSharePct}% Wants</strong> ·
-      <strong>${summary.savingsSharePct}% Save &amp; Debt</strong>
+      <strong>${summary.savingsSharePct}% Save/Debt</strong>
     </div>
   </section>
 
@@ -114,7 +116,11 @@ export function renderEnvelopesPage(state, summary, filterGroup = "all") {
               return `
               <tr class="${env.overspent ? "row-overspent" : ""}">
                 <td>
-                  <div><strong>${escapeHtml(env.name)}</strong> ${env.autoPay ? `<span class="tag-mini">Auto</span>` : ""}</div>
+                  <div>
+                    <strong>${escapeHtml(env.name)}</strong>
+                    <span class="tag-mini">P${env.paycheck}</span>
+                    ${env.autoPay ? `<span class="tag-mini tag-auto">Auto</span>` : ""}
+                  </div>
                   <small class="muted">${escapeHtml(env.note)}</small>
                 </td>
                 <td class="num hide-sm">${formatMoney(env.rollover)}</td>
@@ -127,7 +133,7 @@ export function renderEnvelopesPage(state, summary, filterGroup = "all") {
                 </td>
                 <td class="num"><a href="#/ledger">-${formatMoney(env.spent)}</a></td>
                 <td class="hide-sm meter-cell">
-                  <div class="meter"><span class="meter-fill ${barClass}" style="width:${Math.min(100, Math.max(3, env.pctUsed)).toFixed(1)}%"></span></div>
+                  <div class="meter meter-lg"><span class="meter-fill ${barClass}" style="width:${Math.min(100, Math.max(4, env.pctUsed)).toFixed(1)}%"></span></div>
                 </td>
                 <td class="num">
                   <span class="pill-amt ${env.overspent ? "pill-danger" : env.available > 0 ? "pill-good" : "pill-neutral"}">${formatMoney(env.available)}</span>

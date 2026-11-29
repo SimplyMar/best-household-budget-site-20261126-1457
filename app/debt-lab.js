@@ -2,7 +2,7 @@
 
 import { formatCompactMoney, formatMoney } from "./budget-math.js";
 
-export function simulateDebtPayoff(debts, extraMonthly = 315, strategy = "avalanche") {
+export function simulateDebtPayoff(debts, extraMonthly = 245, strategy = "avalanche") {
   const ordered = debts.map((d) => ({ ...d, rem: Number(d.balance) }));
   const sortFn = strategy === "avalanche"
     ? (a, b) => b.apr - a.apr || a.rem - b.rem
@@ -10,7 +10,7 @@ export function simulateDebtPayoff(debts, extraMonthly = 315, strategy = "avalan
 
   const totalMinimums = ordered.reduce((s, d) => s + Number(d.minPayment), 0);
   const monthlyBudget = totalMinimums + Math.max(0, Number(extraMonthly));
-  const curve = [{ month: 0, totalBalance: Number(ordered.reduce((s, d) => s + d.rem, 0).toFixed(2)) }];
+  const curve = [{ month: 0, totalBalance: Number(ordered.reduce((s, d) => s + d.rem, 0).toFixed(2)), cumInterest: 0 }];
 
   let months = 0;
   let totalInterest = 0;
@@ -46,7 +46,11 @@ export function simulateDebtPayoff(debts, extraMonthly = 315, strategy = "avalan
         if (!payoffOrder.find((p) => p.id === target.id)) payoffOrder.push({ id: target.id, name: target.name, month: months });
       }
     }
-    curve.push({ month: months, totalBalance: Number(ordered.reduce((s, d) => s + d.rem, 0).toFixed(2)) });
+    curve.push({
+      month: months,
+      totalBalance: Number(ordered.reduce((s, d) => s + d.rem, 0).toFixed(2)),
+      cumInterest: Number(totalInterest.toFixed(2)),
+    });
   }
 
   const endTotalMonths = 2026 * 12 + 10 + months;
@@ -64,8 +68,8 @@ export function simulateDebtPayoff(debts, extraMonthly = 315, strategy = "avalan
 
 export function renderDebtComparisonSvg(avalancheSim, snowballSim, minOnlySim) {
   const W = 520;
-  const H = 188;
-  const pad = { top: 18, right: 20, bottom: 26, left: 50 };
+  const H = 202;
+  const pad = { top: 20, right: 20, bottom: 26, left: 52 };
   const plotW = W - pad.left - pad.right;
   const plotH = H - pad.top - pad.bottom;
 
@@ -81,35 +85,38 @@ export function renderDebtComparisonSvg(avalancheSim, snowballSim, minOnlySim) {
   const grid = [0, 0.5, 1].map((t) => {
     const val = maxBal * t;
     const y = yAt(val);
-    return `<line x1="${pad.left}" y1="${y.toFixed(1)}" x2="${W - pad.right}" y2="${y.toFixed(1)}" stroke="#e6dfd2" stroke-dasharray="3 3"/>
-      <text x="${pad.left - 7}" y="${(y + 4).toFixed(1)}" text-anchor="end" fill="#54625a" font-size="10.5">${formatCompactMoney(val)}</text>`;
+    return `<line x1="${pad.left}" y1="${y.toFixed(1)}" x2="${W - pad.right}" y2="${y.toFixed(1)}" stroke="#e4ddd0" stroke-dasharray="3 3"/>
+      <text x="${pad.left - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end" fill="#4f5e56" font-size="11.5" font-weight="600">${formatCompactMoney(val)}</text>`;
   }).join("");
 
-  const xLabels = [0, avalancheSim.months, snowballSim.months, maxMonths]
+  const ticks = [0, avalancheSim.months, maxMonths];
+  if (Math.abs(snowballSim.months - avalancheSim.months) >= 6) ticks.splice(2, 0, snowballSim.months);
+  const xLabels = ticks
     .filter((v, i, a) => a.indexOf(v) === i)
-    .map((m) => `<text x="${xAt(m).toFixed(1)}" y="${H - 7}" text-anchor="middle" fill="#54625a" font-size="10.5">Mo ${m}</text>`)
+    .map((m) => `<text x="${xAt(m).toFixed(1)}" y="${H - 7}" text-anchor="middle" fill="#4f5e56" font-size="11.5" font-weight="600">Mo ${m}</text>`)
     .join("");
 
   const savedMonths = Math.max(0, (minOnlySim?.months ?? 0) - avalancheSim.months);
   const savedInt = Math.max(0, (minOnlySim?.totalInterest ?? 0) - avalancheSim.totalInterest);
+  const savedVsSnow = Math.max(0, snowballSim.totalInterest - avalancheSim.totalInterest);
 
   return `<svg viewBox="0 0 ${W} ${H}" class="chart-svg" role="img" aria-label="Debt payoff curves comparing Avalanche, Snowball, and Minimums">
     <defs>
       <linearGradient id="debtFill" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0%" stop-color="#163d2f" stop-opacity="0.18"/>
-        <stop offset="100%" stop-color="#163d2f" stop-opacity="0.01"/>
+        <stop offset="0%" stop-color="#153b2d" stop-opacity="0.18"/>
+        <stop offset="100%" stop-color="#153b2d" stop-opacity="0.01"/>
       </linearGradient>
     </defs>
     ${grid}
-    ${minOnlySim ? `<path d="${toPath(minOnlySim.curve)}" fill="none" stroke="#8c948e" stroke-width="2" stroke-dasharray="3 4"/>` : ""}
+    ${minOnlySim ? `<path d="${toPath(minOnlySim.curve)}" fill="none" stroke="#8a938d" stroke-width="2.2" stroke-dasharray="3 4"/>` : ""}
     <path d="${avArea}" fill="url(#debtFill)"/>
-    <path d="${toPath(snowballSim.curve)}" fill="none" stroke="#b87c22" stroke-width="2.4" stroke-dasharray="6 4"/>
-    <path d="${avLine}" fill="none" stroke="#163d2f" stroke-width="2.8"/>
-    <circle cx="${xAt(avalancheSim.months).toFixed(1)}" cy="${yAt(0).toFixed(1)}" r="4.5" fill="#163d2f"/>
-    <circle cx="${xAt(snowballSim.months).toFixed(1)}" cy="${yAt(0).toFixed(1)}" r="3.8" fill="#b87c22"/>
-    ${minOnlySim ? `<circle cx="${xAt(minOnlySim.months).toFixed(1)}" cy="${yAt(0).toFixed(1)}" r="3.8" fill="#8c948e"/>` : ""}
-    <rect x="${(W - 186).toFixed(1)}" y="${(pad.top + 4).toFixed(1)}" width="166" height="22" rx="5" fill="#132e24"/>
-    <text x="${(W - 103).toFixed(1)}" y="${(pad.top + 18.5).toFixed(1)}" text-anchor="middle" fill="#ffffff" font-size="10.5" font-weight="700">Save ${formatMoney(savedInt)} · ${savedMonths} mo</text>
+    <path d="${toPath(snowballSim.curve)}" fill="none" stroke="#b5791f" stroke-width="2.8" stroke-dasharray="6 4"/>
+    <path d="${avLine}" fill="none" stroke="#122d23" stroke-width="3"/>
+    <circle cx="${xAt(avalancheSim.months).toFixed(1)}" cy="${yAt(0).toFixed(1)}" r="4.8" fill="#122d23"/>
+    <circle cx="${xAt(snowballSim.months).toFixed(1)}" cy="${yAt(0).toFixed(1)}" r="4.4" fill="#b5791f"/>
+    ${minOnlySim ? `<circle cx="${xAt(minOnlySim.months).toFixed(1)}" cy="${yAt(0).toFixed(1)}" r="4" fill="#8a938d"/>` : ""}
+    <rect x="${(W - 252).toFixed(1)}" y="${(pad.top + 2).toFixed(1)}" width="234" height="24" rx="6" fill="#122d23"/>
+    <text x="${(W - 135).toFixed(1)}" y="${(pad.top + 17.5).toFixed(1)}" text-anchor="middle" fill="#ffffff" font-size="10.5" font-weight="700">Save ${formatMoney(savedInt)} · ${savedMonths} mo (${formatCompactMoney(savedVsSnow)} vs Snow)</text>
     ${xLabels}
   </svg>`;
 }

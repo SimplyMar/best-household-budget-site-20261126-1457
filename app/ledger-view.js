@@ -1,7 +1,6 @@
-// Household transaction register (#/ledger): reconciled accounts, partner/search filters, split receipts, and CSV backup.
+// Household transaction register (#/ledger): reconciled accounts, partner/search filters, split receipts, CSV & JSON backup.
 
-import { formatMoney, monthLabel } from "./budget-math.js";
-import { escapeHtml } from "./charts.js";
+import { escapeHtml, formatCompactMoney, formatMoney, monthLabel } from "./budget-math.js";
 
 export function renderLedgerPage(state, summary, ui) {
   const envMap = new Map(summary.envelopes.map((e) => [e.id, e]));
@@ -24,18 +23,23 @@ export function renderLedgerPage(state, summary, ui) {
   const filteredNet = filtered.reduce((s, t) => s + (t.type === "income" ? t.amount : -t.amount), 0);
 
   return `
-  <section class="page-hero-bar">
+  <section class="page-hero-bar ledger-hero">
     <div>
       <h1 class="page-title">Household Ledger</h1>
-      <p class="page-sub">Partner register, split receipts, bank reconciliation, and CSV backup.</p>
+      <p class="page-sub">Partner register, split receipts, bank reconciliation, and CSV/JSON backup.</p>
     </div>
     <div class="hero-actions">
-      <button type="button" class="btn btn-secondary btn-sm" data-action="export-csv">Export CSV</button>
+      <button type="button" class="btn btn-secondary btn-sm" data-action="export-csv">CSV</button>
       <label class="btn btn-secondary btn-sm">
         Import CSV
         <input type="file" accept=".csv,text/csv" data-action="import-csv" hidden>
       </label>
-      <button type="button" class="btn btn-primary btn-sm" data-action="toggle-split-mode">${ui.splitMode ? "Single Entry" : "Split Receipt"}</button>
+      <button type="button" class="btn btn-secondary btn-sm hide-sm" data-action="export-json">JSON Backup</button>
+      <label class="btn btn-secondary btn-sm hide-sm">
+        Restore
+        <input type="file" accept=".json,application/json" data-action="import-json" hidden>
+      </label>
+      <button type="button" class="btn btn-primary btn-sm" data-action="toggle-split-mode">${ui.splitMode ? "Single" : "Split Receipt"}</button>
     </div>
   </section>
 
@@ -43,18 +47,21 @@ export function renderLedgerPage(state, summary, ui) {
     ${summary.accounts.map((acc) => `
       <article class="reconcile-card">
         <div class="reconcile-top">
-          <strong>${escapeHtml(acc.name)}</strong>
-          <span class="reconcile-inline-bal ${acc.workingBalance < 0 ? "amt-neg" : "amt-pos"}">${formatMoney(acc.workingBalance)}</span>
+          <strong class="reconcile-name-full">${escapeHtml(acc.name)}</strong>
+          <strong class="reconcile-name-short">${escapeHtml(acc.mobileLabel || acc.shortName)}</strong>
+          <span class="reconcile-inline-bal ${acc.workingBalance < 0 ? "amt-neg" : "amt-pos"}">
+            <span class="bal-full">${formatMoney(acc.workingBalance)}</span>
+            <span class="bal-compact">${formatCompactMoney(acc.workingBalance)}</span>
+          </span>
         </div>
         <div class="reconcile-meta">
-          <span>Cleared: ${formatMoney(acc.clearedBalance)}</span>
-          <span>${acc.unclearedCount ? `${acc.unclearedCount} pending (${formatMoney(acc.unclearedDelta)})` : `Reconciled ${acc.lastReconciled.slice(5)}`}</span>
+          <span>Cleared ${formatMoney(acc.clearedBalance)}</span>
+          <span>${acc.unclearedCount ? `${acc.unclearedCount} pend (${formatMoney(acc.unclearedDelta)})` : `Rec. ${acc.lastReconciled.slice(5)}`}</span>
         </div>
-      </article>
-    `).join("")}
+      </article>`).join("")}
   </section>
 
-  <section class="panel">
+  <section class="panel ledger-panel">
     <div class="ledger-toolbar">
       <input type="search" class="search-input" placeholder="Search payee, memo, category..." value="${escapeHtml(ui.ledgerQuery || "")}" data-action="ledger-search" aria-label="Search transactions">
       <select data-action="ledger-member" aria-label="Filter by household member">
@@ -63,13 +70,13 @@ export function renderLedgerPage(state, summary, ui) {
       </select>
       <select data-action="ledger-account" aria-label="Filter by account">
         <option value="all">All Accounts</option>
-        ${state.accounts.map((a) => `<option value="${escapeHtml(a.id)}" ${ui.ledgerAccount === a.id ? "selected" : ""}>${escapeHtml(a.name)}</option>`).join("")}
+        ${state.accounts.map((a) => `<option value="${escapeHtml(a.id)}" ${ui.ledgerAccount === a.id ? "selected" : ""}>${escapeHtml(a.shortName)}</option>`).join("")}
       </select>
       <select data-action="ledger-scope" aria-label="Month scope" class="hide-sm">
         <option value="month" ${ui.ledgerScope !== "all" ? "selected" : ""}>${escapeHtml(monthLabel(state.activeMonth))}</option>
         <option value="all" ${ui.ledgerScope === "all" ? "selected" : ""}>All 3 Months</option>
       </select>
-      <span class="ledger-count"><strong>${filtered.length}</strong> tx · Net <strong>${formatMoney(filteredNet, true)}</strong></span>
+      <span class="ledger-count"><strong>${filtered.length}</strong> tx · Net <strong class="${filteredNet >= 0 ? "amt-pos" : "amt-neg"}">${formatMoney(filteredNet, true)}</strong></span>
     </div>
 
     <table class="data-table ledger-table">
@@ -80,7 +87,7 @@ export function renderLedgerPage(state, summary, ui) {
           <th class="hide-sm">Account</th>
           <th>By</th>
           <th class="num">Amount</th>
-          <th>Status</th>
+          <th>Clr</th>
         </tr>
       </thead>
       <tbody>
@@ -96,9 +103,9 @@ export function renderLedgerPage(state, summary, ui) {
               </div>
               <div class="muted small-memo">${escapeHtml(envName)}${t.memo ? ` · ${escapeHtml(t.memo)}` : ""}</div>
             </td>
-            <td class="hide-sm">${escapeHtml(accMap.get(t.accountId)?.name ?? t.accountId)}</td>
+            <td class="hide-sm">${escapeHtml(accMap.get(t.accountId)?.shortName ?? t.accountId)}</td>
             <td><span class="member-tag">${escapeHtml(t.member)}</span></td>
-            <td class="num ${t.type === "income" ? "amt-pos" : ""}"><strong>${t.type === "income" ? "+" : "-"}${formatMoney(t.amount)}</strong></td>
+            <td class="num nowrap ${t.type === "income" ? "amt-pos" : ""}"><strong>${t.type === "income" ? "+" : "-"}${formatMoney(t.amount)}</strong></td>
             <td class="nowrap">
               <button type="button" class="btn-chip ${t.cleared ? "chip-paid" : "chip-due"}" data-action="toggle-cleared" data-tx-id="${escapeHtml(t.id)}">${t.cleared ? "✓" : "Pend"}</button>
               <button type="button" class="btn-icon-del hide-sm" title="Delete transaction" aria-label="Delete ${escapeHtml(t.payee)}" data-action="delete-tx" data-tx-id="${escapeHtml(t.id)}">&times;</button>

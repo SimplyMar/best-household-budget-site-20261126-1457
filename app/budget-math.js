@@ -1,5 +1,8 @@
-// Core zero-based budget math for Overview, Envelopes, and Account Reconciliation.
-// Debt amortization and What-If runway calculators live in lazy-loaded modules to keep first load lean.
+// Core zero-based budget math: balances, reconciliation, daily pace, partner fairness, and formatting.
+
+export function escapeHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
+}
 
 export function formatMoney(amount, showSign = false) {
   const n = Number(amount) || 0;
@@ -29,18 +32,18 @@ export function monthLabel(monthKey) {
 }
 
 export function computeEnvelopeBalances(state, monthKey = state.activeMonth) {
-  const spentByEnvelope = new Map();
+  const spentByEnv = new Map();
   for (const tx of state.transactions) {
     if (tx.date.startsWith(monthKey) && tx.type === "expense" && tx.envelopeId) {
-      spentByEnvelope.set(tx.envelopeId, (spentByEnvelope.get(tx.envelopeId) ?? 0) + Number(tx.amount));
+      spentByEnv.set(tx.envelopeId, (spentByEnv.get(tx.envelopeId) ?? 0) + Number(tx.amount));
     }
   }
   return state.envelopes.map((env) => {
     const rollover = Number(env.rolloverByMonth?.[monthKey] ?? 0);
-    const assigned = Number(env.assignedByMonth?.[monthKey] ?? 0);
-    const spent = Number((spentByEnvelope.get(env.id) ?? 0).toFixed(2));
-    const available = Number((rollover + assigned - spent).toFixed(2));
-    const totalPool = rollover + assigned;
+    const assigned = Number(env.assignedByMonth?.[monthKey] ?? env.assignedByMonth?.["2026-11"] ?? 0);
+    const spent = Number((spentByEnv.get(env.id) ?? 0).toFixed(2));
+    const totalPool = Number((rollover + assigned).toFixed(2));
+    const available = Number((totalPool - spent).toFixed(2));
     const pctUsed = totalPool > 0 ? Math.min(140, (spent / totalPool) * 100) : spent > 0 ? 100 : 0;
     return { ...env, rollover, assigned, spent, available, totalPool, pctUsed, overspent: available < -0.005 };
   });
@@ -73,6 +76,26 @@ export function reconcileAccounts(state) {
   });
 }
 
+export function computePartnerFairness(state, monthKey = state.activeMonth) {
+  const shares = state.profile.partnerIncomeShare || { Maya: 4620, Sam: 3220 };
+  const totalInc = shares.Maya + shares.Sam;
+  const mayaPct = totalInc > 0 ? Number(((shares.Maya / totalInc) * 100).toFixed(1)) : 50;
+  const samPct = Number((100 - mayaPct).toFixed(1));
+  const spendByMember = { Joint: 0, Maya: 0, Sam: 0 };
+  for (const tx of state.transactions) {
+    if (tx.date.startsWith(monthKey) && tx.type === "expense") {
+      spendByMember[tx.member] = (spendByMember[tx.member] ?? 0) + Number(tx.amount);
+    }
+  }
+  return {
+    mayaIncome: shares.Maya,
+    samIncome: shares.Sam,
+    mayaPct,
+    samPct,
+    spendByMember,
+  };
+}
+
 export function computeMonthSummary(state, monthKey = state.activeMonth) {
   const envelopes = computeEnvelopeBalances(state, monthKey);
   const income = state.transactions
@@ -84,29 +107,29 @@ export function computeMonthSummary(state, monthKey = state.activeMonth) {
   const readyToAssign = Number((income - assignedTotal).toFixed(2));
 
   const groupMap = new Map(state.envelopeGroups.map((g) => [g.id, g]));
-  let consumptionSpent = 0;
   let wealthAndSinkingAssigned = 0;
   let needsAssigned = 0;
   let wantsAssigned = 0;
+  let paycheck1Assigned = 0;
+  let paycheck2Assigned = 0;
 
   for (const env of envelopes) {
     const g = groupMap.get(env.groupId);
-    if (env.groupId === "wealth_debt") {
-      wealthAndSinkingAssigned += env.assigned;
-    } else {
-      consumptionSpent += env.spent;
-      if (env.groupId === "sinking") wealthAndSinkingAssigned += env.assigned;
-    }
+    if (env.groupId === "wealth_debt" || env.groupId === "sinking") wealthAndSinkingAssigned += env.assigned;
     if (g?.bucket === "needs") needsAssigned += env.assigned;
     else if (g?.bucket === "wants") wantsAssigned += env.assigned;
+    if (env.paycheck === 1) paycheck1Assigned += env.assigned;
+    else paycheck2Assigned += env.assigned;
   }
 
   const totalOutflows = envelopes.reduce((s, e) => s + e.spent, 0);
+  const monthRemaining = Number((assignedTotal - totalOutflows).toFixed(2));
+  const outflowPctOfPlan = assignedTotal > 0 ? Number(((totalOutflows / assignedTotal) * 100).toFixed(1)) : 0;
   const availableInSpendingEnvelopes = envelopes
     .filter((e) => e.groupId !== "wealth_debt")
     .reduce((s, e) => s + e.available, 0);
   const overspentEnvelopes = envelopes.filter((e) => e.overspent);
-  const savingsRatePct = income > 0 ? (wealthAndSinkingAssigned / income) * 100 : 0;
+  const savingsRatePct = income > 0 ? Number(((wealthAndSinkingAssigned / income) * 100).toFixed(1)) : 0;
 
   const accounts = reconcileAccounts(state);
   const liquidCash = accounts.filter((a) => a.type !== "credit").reduce((s, a) => s + a.workingBalance, 0);
@@ -119,19 +142,23 @@ export function computeMonthSummary(state, monthKey = state.activeMonth) {
     assignedTotal: Number(assignedTotal.toFixed(2)),
     rolloverTotal: Number(rolloverTotal.toFixed(2)),
     readyToAssign,
-    consumptionSpent: Number(consumptionSpent.toFixed(2)),
     totalOutflows: Number(totalOutflows.toFixed(2)),
+    monthRemaining,
+    outflowPctOfPlan,
     availableInSpendingEnvelopes: Number(availableInSpendingEnvelopes.toFixed(2)),
     wealthAndSinkingAssigned: Number(wealthAndSinkingAssigned.toFixed(2)),
-    savingsRatePct: Number(savingsRatePct.toFixed(1)),
+    savingsRatePct,
     needsSharePct: assignedTotal > 0 ? Number(((needsAssigned / assignedTotal) * 100).toFixed(1)) : 0,
     wantsSharePct: assignedTotal > 0 ? Number(((wantsAssigned / assignedTotal) * 100).toFixed(1)) : 0,
     savingsSharePct: assignedTotal > 0 ? Number((((assignedTotal - needsAssigned - wantsAssigned) / assignedTotal) * 100).toFixed(1)) : 0,
+    paycheck1Assigned: Number(paycheck1Assigned.toFixed(2)),
+    paycheck2Assigned: Number(paycheck2Assigned.toFixed(2)),
     overspentEnvelopes,
     envelopes,
     accounts,
     netLiquid,
     runwayMonths: Number((netLiquid / state.profile.coreMonthlyExpensesBaseline).toFixed(1)),
+    partnerFairness: computePartnerFairness(state, monthKey),
   };
 }
 
@@ -161,6 +188,8 @@ export function computeDailyPaceSeries(state, monthKey = state.activeMonth) {
     });
   }
   const todayPoint = points[currentDay - 1] ?? points[points.length - 1];
-  const paceDelta = Number(((todayPoint?.ideal ?? 0) - (todayPoint?.actual ?? 0)).toFixed(2));
-  return { totalDays, currentDay, flexiblePool: Number(flexiblePool.toFixed(2)), points, paceDelta };
+  const actualNow = todayPoint?.actual ?? 0;
+  const paceDelta = Number(((todayPoint?.ideal ?? 0) - actualNow).toFixed(2));
+  const projectedEnd = currentDay > 0 ? Number(((actualNow / currentDay) * totalDays).toFixed(2)) : 0;
+  return { totalDays, currentDay, flexiblePool: Number(flexiblePool.toFixed(2)), points, paceDelta, projectedEnd };
 }

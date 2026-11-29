@@ -1,20 +1,22 @@
-// Multi-month dataset for the Mercer-Lin household (Maya, Sam & Leo).
-// Every balance, pace series, bill calendar cell, and amortization curve derives live from these entries.
+// Active-month (November 2026) dataset for the Mercer-Lin household (Maya, Sam & Leo).
+// Paycheck 1 (1st, $3,920) and Paycheck 2 (15th, $3,920) each balance to the penny ($7,840 total).
 
 export const HOUSEHOLD_PROFILE = {
   name: "Mercer-Lin Household",
-  subtitle: "Zero-based monthly pulse · Mercer-Lin Family",
+  subtitle: "Mercer-Lin Family · Austin, TX",
   currency: "USD",
   activeMonth: "2026-11",
   asOfDate: "2026-11-26",
   members: ["Joint", "Maya", "Sam"],
+  partnerIncomeShare: { Maya: 4620, Sam: 3220 },
   coreMonthlyExpensesBaseline: 4890,
+  checkingFloorBuffer: 2500,
 };
 
 export const ACCOUNTS = [
-  { id: "checking", name: "Joint Checking ••4810", institution: "Pecan Creek CU", type: "checking", startingBalance: 4195.20, lastReconciled: "2026-11-24" },
-  { id: "hysa", name: "Emergency HYSA ••1104", institution: "Harborlight (4.35% APY)", type: "savings", startingBalance: 17867.70, lastReconciled: "2026-11-25" },
-  { id: "visa", name: "Cashback Visa ••9022", institution: "Civic Rewards", type: "credit", startingBalance: -412.40, lastReconciled: "2026-11-24" },
+  { id: "checking", name: "Joint Checking ••4810", shortName: "Joint Checking", mobileLabel: "Checking", last4: "4810", institution: "Pecan Creek CU", type: "checking", startingBalance: 4195.20, lastReconciled: "2026-11-24" },
+  { id: "hysa", name: "Emergency HYSA ••1104", shortName: "HYSA Reserve", mobileLabel: "HYSA", last4: "1104", institution: "Harborlight 4.35%", type: "savings", startingBalance: 17867.70, lastReconciled: "2026-11-25" },
+  { id: "visa", name: "Cashback Visa ••9022", shortName: "Cashback Visa", mobileLabel: "Visa Card", last4: "9022", institution: "Civic Rewards", type: "credit", startingBalance: -412.40, lastReconciled: "2026-11-24" },
 ];
 
 export const ENVELOPE_GROUPS = [
@@ -24,108 +26,93 @@ export const ENVELOPE_GROUPS = [
   { id: "wealth_debt", title: "Debt Paydown & Future", bucket: "savings", description: "Avalanche debt payoff plus emergency and 529 savings." },
 ];
 
-export const ENVELOPES = [
-  { id: "mortgage", groupId: "essentials", name: "Mortgage, Tax & Escrow", dueDay: 1, autoPay: true, rolloverByMonth: { "2026-09": 0, "2026-10": 0, "2026-11": 0 }, assignedByMonth: { "2026-09": 2180, "2026-10": 2180, "2026-11": 2180 }, note: "30-yr fixed at 5.625%; drafts 1st." },
-  { id: "childcare", groupId: "essentials", name: "Preschool & Aftercare", dueDay: 3, autoPay: true, rolloverByMonth: { "2026-09": 0, "2026-10": 0, "2026-11": 0 }, assignedByMonth: { "2026-09": 980, "2026-10": 980, "2026-11": 980 }, note: "Oakwood Early Learning tuition." },
-  { id: "utilities", groupId: "essentials", name: "Electric, Water & Gas", dueDay: 18, autoPay: false, rolloverByMonth: { "2026-09": 12, "2026-10": 15.2, "2026-11": 18.4 }, assignedByMonth: { "2026-09": 260, "2026-10": 245, "2026-11": 245 }, note: "Gas bill ($46) due Nov 28." },
-  { id: "internet_phone", groupId: "essentials", name: "Fiber & Family Mobile", dueDay: 27, autoPay: true, rolloverByMonth: { "2026-09": 0, "2026-10": 0, "2026-11": 0 }, assignedByMonth: { "2026-09": 135, "2026-10": 135, "2026-11": 135 }, note: "Fiber $70 paid; Mobile $65 Nov 27." },
-  { id: "transit_fuel", groupId: "essentials", name: "EV Charging & Fuel", dueDay: null, autoPay: false, rolloverByMonth: { "2026-09": 8, "2026-10": 11, "2026-11": 14 }, assignedByMonth: { "2026-09": 220, "2026-10": 215, "2026-11": 215 }, note: "Transit pass + weekend road fuel." },
-  { id: "health_rx", groupId: "essentials", name: "Medical & Pharmacy", dueDay: null, autoPay: false, rolloverByMonth: { "2026-09": 30, "2026-10": 38, "2026-11": 45 }, assignedByMonth: { "2026-09": 210, "2026-10": 210, "2026-11": 210 }, note: "Copays, dental & prescriptions." },
+// [id, groupId, name, paycheck (1=$3,920, 2=$3,920), dueDay, autoPay, novRollover, novAssigned, note]
+const ENVELOPE_ROWS = [
+  ["mortgage", "essentials", "Mortgage, Tax & Escrow", 1, 1, 1, 0, 2180, "30-yr fixed 5.625%; drafts 1st."],
+  ["childcare", "essentials", "Preschool & Aftercare", 1, 3, 1, 0, 980, "Oakwood Early Learning tuition."],
+  ["utilities", "essentials", "Electric, Water & Gas", 2, 18, 0, 18.4, 245, "Gas bill ($46) due Nov 28."],
+  ["internet_phone", "essentials", "Fiber & Family Mobile", 2, 27, 1, 0, 135, "Fiber $70 paid; Mobile $65 Nov 27."],
+  ["transit_fuel", "essentials", "EV Charging & Fuel", 2, null, 0, 14, 215, "Transit pass + weekend road fuel."],
+  ["health_rx", "essentials", "Medical & Pharmacy", 2, null, 0, 45, 210, "Copays, dental & prescriptions."],
 
-  { id: "groceries", groupId: "flexible", name: "Groceries & Market", dueDay: null, autoPay: false, rolloverByMonth: { "2026-09": 14, "2026-10": 18.5, "2026-11": 22.5 }, assignedByMonth: { "2026-09": 750, "2026-10": 760, "2026-11": 760 }, note: "Target ~$185/week meal-planned." },
-  { id: "dining", groupId: "flexible", name: "Dining Out & Coffee", dueDay: null, autoPay: false, rolloverByMonth: { "2026-09": 0, "2026-10": 6, "2026-11": 0 }, assignedByMonth: { "2026-09": 250, "2026-10": 240, "2026-11": 240 }, note: "Friday takeout & coffee beans." },
-  { id: "household_supplies", groupId: "flexible", name: "Household & Pet Care", dueDay: null, autoPay: false, rolloverByMonth: { "2026-09": 9, "2026-10": 10, "2026-11": 12 }, assignedByMonth: { "2026-09": 195, "2026-10": 195, "2026-11": 195 }, note: "Cleaning staples + Bramble kibble." },
-  { id: "kids_activities", groupId: "flexible", name: "Kids Clothes & Swim", dueDay: 12, autoPay: false, rolloverByMonth: { "2026-09": 10, "2026-10": 14, "2026-11": 16 }, assignedByMonth: { "2026-09": 165, "2026-10": 165, "2026-11": 165 }, note: "YMCA swim + seasonal gear." },
-  { id: "recreation", groupId: "flexible", name: "Family Outings & Media", dueDay: 20, autoPay: false, rolloverByMonth: { "2026-09": 18, "2026-10": 20, "2026-11": 24 }, assignedByMonth: { "2026-09": 180, "2026-10": 180, "2026-11": 180 }, note: "Museum pass, streaming & date night." },
-  { id: "personal_care", groupId: "flexible", name: "Maya & Sam Personal", dueDay: null, autoPay: false, rolloverByMonth: { "2026-09": 0, "2026-10": 0, "2026-11": 0 }, assignedByMonth: { "2026-09": 140, "2026-10": 140, "2026-11": 140 }, note: "$70 each no-questions allowance." },
+  ["groceries", "flexible", "Groceries & Market", 1, null, 0, 22.5, 760, "Target ~$185/wk meal-planned."],
+  ["dining", "flexible", "Dining Out & Coffee", 2, null, 0, 0, 240, "Friday takeout & coffee beans."],
+  ["household_supplies", "flexible", "Household & Pet Care", 2, null, 0, 12, 195, "Cleaning staples + Bramble kibble."],
+  ["kids_activities", "flexible", "Kids Clothes & Swim", 2, 12, 0, 16, 165, "YMCA swim + seasonal gear."],
+  ["recreation", "flexible", "Family Outings & Media", 2, 20, 0, 24, 180, "Museum pass, streaming & date night."],
+  ["personal_care", "flexible", "Maya & Sam Personal", 2, null, 0, 0, 140, "$70 each no-questions allowance."],
 
-  { id: "home_repair", groupId: "sinking", name: "Home Maintenance Reserve", dueDay: null, autoPay: false, rolloverByMonth: { "2026-09": 390, "2026-10": 515, "2026-11": 640 }, assignedByMonth: { "2026-09": 250, "2026-10": 250, "2026-11": 250 }, note: "1% annual home upkeep buffer." },
-  { id: "auto_ins_maint", groupId: "sinking", name: "Auto Insurance & Tires", dueDay: null, autoPay: false, rolloverByMonth: { "2026-09": 280, "2026-10": 400, "2026-11": 520 }, assignedByMonth: { "2026-09": 220, "2026-10": 220, "2026-11": 220 }, note: "6-mo policy ($780) renews Jan 15." },
-  { id: "holiday_gifts", groupId: "sinking", name: "Holidays & Hosting", dueDay: null, autoPay: false, rolloverByMonth: { "2026-09": 180, "2026-10": 290, "2026-11": 380 }, assignedByMonth: { "2026-09": 240, "2026-10": 250, "2026-11": 260 }, note: "Thanksgiving & winter family travel." },
-  { id: "annual_vet_subs", groupId: "sinking", name: "Annual Vet & Dues", dueDay: null, autoPay: false, rolloverByMonth: { "2026-09": 95, "2026-10": 145, "2026-11": 190 }, assignedByMonth: { "2026-09": 120, "2026-10": 120, "2026-11": 120 }, note: "Pet wellness & roadside renewal." },
+  ["home_repair", "sinking", "Home Maintenance Reserve", 2, null, 0, 640, 250, "1% annual home upkeep buffer."],
+  ["auto_ins_maint", "sinking", "Auto Insurance & Tires", 2, null, 0, 520, 220, "6-mo policy ($780) renews Jan 15."],
+  ["holiday_gifts", "sinking", "Holidays & Hosting", 2, null, 0, 380, 260, "Thanksgiving & winter family travel."],
+  ["annual_vet_subs", "sinking", "Annual Vet & Dues", 2, null, 0, 190, 120, "Pet wellness & roadside renewal."],
 
-  { id: "debt_auto", groupId: "wealth_debt", name: "Auto Loan Paydown (6.4%)", dueDay: 10, autoPay: true, rolloverByMonth: { "2026-09": 0, "2026-10": 0, "2026-11": 0 }, assignedByMonth: { "2026-09": 385, "2026-10": 385, "2026-11": 385 }, note: "$285 min + $100 principal boost." },
-  { id: "debt_card", groupId: "wealth_debt", name: "Roof Card Paydown (21.9%)", dueDay: 14, autoPay: true, rolloverByMonth: { "2026-09": 0, "2026-10": 0, "2026-11": 0 }, assignedByMonth: { "2026-09": 310, "2026-10": 310, "2026-11": 310 }, note: "$115 min + $195 avalanche extra." },
-  { id: "emergency_reserve", groupId: "wealth_debt", name: "6-Month Emergency HYSA", dueDay: 16, autoPay: true, rolloverByMonth: { "2026-09": 0, "2026-10": 0, "2026-11": 0 }, assignedByMonth: { "2026-09": 400, "2026-10": 400, "2026-11": 400 }, note: "Building $16.4k toward $24k goal." },
-  { id: "college_529", groupId: "wealth_debt", name: "Leo 529 & Roth Auto-Save", dueDay: 16, autoPay: true, rolloverByMonth: { "2026-09": 0, "2026-10": 0, "2026-11": 0 }, assignedByMonth: { "2026-09": 250, "2026-10": 250, "2026-11": 250 }, note: "Mid-month index contribution." },
+  ["debt_auto", "wealth_debt", "Auto Loan Paydown (5.9%)", 2, 10, 1, 0, 385, "$255 min + $130 extra principal."],
+  ["debt_card", "wealth_debt", "Roof Card Paydown (24.9%)", 2, 14, 1, 0, 310, "$165 min + $145 avalanche extra."],
+  ["emergency_reserve", "wealth_debt", "6-Month Emergency HYSA", 2, 16, 1, 0, 400, "Building $16.4k toward $24k goal."],
+  ["college_529", "wealth_debt", "Leo 529 & Roth Auto-Save", 2, 16, 1, 0, 250, "Mid-month index contribution."],
 ];
 
-export const RECURRING_BILLS = [
-  { id: "bill-mortgage", name: "Pecan Creek Mortgage & Escrow", envelopeId: "mortgage", amount: 2180.00, dueDay: 1, autoPay: true, accountId: "checking", paidMonths: ["2026-09", "2026-10", "2026-11"] },
-  { id: "bill-preschool", name: "Oakwood Early Learning Tuition", envelopeId: "childcare", amount: 980.00, dueDay: 3, autoPay: true, accountId: "checking", paidMonths: ["2026-09", "2026-10", "2026-11"] },
-  { id: "bill-water", name: "City Water & Recycling", envelopeId: "utilities", amount: 68.40, dueDay: 8, autoPay: true, accountId: "checking", paidMonths: ["2026-09", "2026-10", "2026-11"] },
-  { id: "bill-autoloan", name: "Credit Union Auto Loan", envelopeId: "debt_auto", amount: 385.00, dueDay: 10, autoPay: true, accountId: "checking", paidMonths: ["2026-09", "2026-10", "2026-11"] },
-  { id: "bill-fiber", name: "Bluebonnet Fiber 1Gbps", envelopeId: "internet_phone", amount: 70.00, dueDay: 12, autoPay: true, accountId: "visa", paidMonths: ["2026-09", "2026-10", "2026-11"] },
-  { id: "bill-swim", name: "YMCA Youth Swim Lessons", envelopeId: "kids_activities", amount: 64.00, dueDay: 12, autoPay: false, accountId: "visa", paidMonths: ["2026-09", "2026-10", "2026-11"] },
-  { id: "bill-roofcard", name: "Roof & Remodel Card Paydown", envelopeId: "debt_card", amount: 310.00, dueDay: 14, autoPay: true, accountId: "checking", paidMonths: ["2026-09", "2026-10", "2026-11"] },
-  { id: "bill-electric", name: "Austin Energy Co-op", envelopeId: "utilities", amount: 94.40, dueDay: 18, autoPay: false, accountId: "checking", paidMonths: ["2026-09", "2026-10", "2026-11"] },
-  { id: "bill-streaming", name: "Family Music & Public TV", envelopeId: "recreation", amount: 24.00, dueDay: 20, autoPay: true, accountId: "visa", paidMonths: ["2026-09", "2026-10", "2026-11"] },
-  { id: "bill-mobile", name: "Mint Family Wireless (2 Lines)", envelopeId: "internet_phone", amount: 65.00, dueDay: 27, autoPay: true, accountId: "visa", paidMonths: ["2026-09", "2026-10"] },
-  { id: "bill-gas", name: "Texas Gas Winter Heating", envelopeId: "utilities", amount: 46.00, dueDay: 28, autoPay: false, accountId: "checking", paidMonths: ["2026-09", "2026-10"] },
+export const ENVELOPES = ENVELOPE_ROWS.map(([id, groupId, name, paycheck, dueDay, autoPay, roll, assigned, note]) => ({
+  id, groupId, name, paycheck, dueDay, autoPay: Boolean(autoPay),
+  rolloverByMonth: { "2026-11": roll },
+  assignedByMonth: { "2026-11": assigned },
+  note,
+}));
+
+const BILL_ROWS = [
+  ["bill-mortgage", "Pecan Creek Mortgage & Escrow", "mortgage", 2180.00, 1, 1, "checking", 1],
+  ["bill-preschool", "Oakwood Early Learning Tuition", "childcare", 980.00, 3, 1, "checking", 1],
+  ["bill-water", "City Water & Recycling", "utilities", 68.40, 8, 1, "checking", 1],
+  ["bill-autoloan", "Credit Union Auto Loan", "debt_auto", 385.00, 10, 1, "checking", 1],
+  ["bill-fiber", "Bluebonnet Fiber 1Gbps", "internet_phone", 70.00, 12, 1, "visa", 1],
+  ["bill-swim", "YMCA Youth Swim Lessons", "kids_activities", 64.00, 12, 0, "visa", 1],
+  ["bill-roofcard", "Roof & Remodel Card Paydown", "debt_card", 310.00, 14, 1, "checking", 1],
+  ["bill-electric", "Austin Energy Co-op", "utilities", 94.40, 18, 0, "checking", 1],
+  ["bill-streaming", "Family Music & Public TV", "recreation", 24.00, 20, 1, "visa", 1],
+  ["bill-mobile", "Mint Family Wireless (2 Lines)", "internet_phone", 65.00, 27, 1, "visa", 0],
+  ["bill-gas", "Texas Gas Winter Heating", "utilities", 46.00, 28, 0, "checking", 0],
 ];
 
-export const ANNUAL_IRREGULAR_EXPENSES = [
-  { id: "irr-auto-ins", name: "6-Month Two-Car Insurance", renewalMonth: "Jan & Jul", cost: 780, saved: 740, monthlySetAside: 130 },
-  { id: "irr-holidays", name: "Thanksgiving & Winter Travel", renewalMonth: "Nov & Dec", cost: 1250, saved: 640, monthlySetAside: 105 },
-  { id: "irr-hvac-home", name: "HVAC Tune-Up & Exterior Care", renewalMonth: "Apr & Oct", cost: 960, saved: 772, monthlySetAside: 80 },
-  { id: "irr-vet-dental", name: "Bramble Annual Vet & Vaccines", renewalMonth: "March", cost: 420, saved: 310, monthlySetAside: 35 },
+export const RECURRING_BILLS = BILL_ROWS.map(([id, name, envelopeId, amount, dueDay, autoPay, accountId, paidNov]) => ({
+  id, name, envelopeId, amount, dueDay, autoPay: Boolean(autoPay), accountId,
+  paidMonths: paidNov ? ["2026-09", "2026-10", "2026-11"] : ["2026-09", "2026-10"],
+}));
+
+const NOV_TX_ROWS = [
+  ["tx-1101-inc1", "01", "City Planning Payroll", "income", 2310.00, null, "checking", "Maya", 1, "Paycheck #1"],
+  ["tx-1101-inc2", "01", "Ridgeway Acoustic Payroll", "income", 1610.00, null, "checking", "Sam", 1, "Paycheck #1"],
+  ["tx-1115-inc3", "15", "City Planning Payroll", "income", 2310.00, null, "checking", "Maya", 1, "Paycheck #2"],
+  ["tx-1115-inc4", "15", "Ridgeway Acoustic Payroll", "income", 1610.00, null, "checking", "Sam", 1, "Paycheck #2"],
+  ["tx-1101-mtg", "01", "Pecan Creek Mortgage", "expense", 2180.00, "mortgage", "checking", "Joint", 1, "Nov P&I + escrow"],
+  ["tx-1102-gro1", "02", "H-E-B Curbside Market", "expense", 194.60, "groceries", "visa", "Joint", 1, "Week 1 produce"],
+  ["tx-1103-care", "03", "Oakwood Early Learning", "expense", 980.00, "childcare", "checking", "Joint", 1, "Nov tuition"],
+  ["tx-1105-fuel", "05", "ChargePoint & Shell", "expense", 64.50, "transit_fuel", "visa", "Sam", 1, "Fuel + L2 charge"],
+  ["tx-1106-din1", "06", "Tarka Indian Kitchen", "expense", 74.80, "dining", "visa", "Joint", 1, "Friday takeout"],
+  ["tx-1108-wat", "08", "City Water & Recycling", "expense", 68.40, "utilities", "checking", "Joint", 1, "Auto-draft"],
+  ["tx-1109-split1", "09", "Target Run (Split 1/2)", "expense", 168.20, "groceries", "visa", "Maya", 1, "Pantry & snacks", "target-1109"],
+  ["tx-1109-split2", "09", "Target Run (Split 2/2)", "expense", 62.80, "kids_activities", "visa", "Maya", 1, "Leo fleece & boots", "target-1109"],
+  ["tx-1110-auto", "10", "Pecan Creek Auto Loan", "expense", 385.00, "debt_auto", "checking", "Joint", 1, "Min + extra princ."],
+  ["tx-1112-fib", "12", "Bluebonnet Fiber 1Gbps", "expense", 70.00, "internet_phone", "visa", "Joint", 1, "Home fiber"],
+  ["tx-1112-swim", "12", "YMCA Youth Aquatics", "expense", 64.00, "kids_activities", "visa", "Sam", 1, "Saturday swim"],
+  ["tx-1114-card", "14", "Civic Credit Line Paydown", "expense", 310.00, "debt_card", "checking", "Joint", 1, "Avalanche extra"],
+  ["tx-1115-gro2", "15", "Mueller Farmers Market", "expense", 172.40, "groceries", "visa", "Joint", 1, "Week 3 produce"],
+  ["tx-1116-efund", "16", "Harborlight HYSA Transfer", "expense", 400.00, "emergency_reserve", "checking", "Joint", 1, "Monthly reserve"],
+  ["tx-1116-529", "16", "Vanguard 529 & Roth", "expense", 250.00, "college_529", "checking", "Joint", 1, "Auto-invest"],
+  ["tx-1117-pet", "17", "Tomlinson Feed & Hardware", "expense", 154.20, "household_supplies", "visa", "Sam", 1, "Kibble & staples"],
+  ["tx-1118-elec", "18", "Austin Energy Co-op", "expense", 94.40, "utilities", "checking", "Joint", 1, "282 kWh autumn"],
+  ["tx-1119-rx", "19", "Austin Pediatric & Rx", "expense", 92.00, "health_rx", "visa", "Maya", 1, "Copay + Rx"],
+  ["tx-1120-rec", "20", "Thinkery Museum & TV", "expense", 98.20, "recreation", "visa", "Joint", 1, "Museum + media"],
+  ["tx-1121-home", "21", "Breed & Co Hardware", "expense", 118.00, "home_repair", "visa", "Sam", 1, "MERV-13 filters"],
+  ["tx-1122-din2", "22", "Pinthouse Pizza & Coffee", "expense", 112.40, "dining", "visa", "Joint", 1, "Lunch + beans"],
+  ["tx-1123-gro3", "23", "H-E-B Fresh Market", "expense", 133.20, "groceries", "visa", "Maya", 1, "Week 4 groceries"],
+  ["tx-1124-hol", "24", "Central Market & Books", "expense", 284.00, "holiday_gifts", "visa", "Joint", 1, "Holiday hosting"],
+  ["tx-1124-tran2", "24", "CapMetro & Highway Fuel", "expense", 104.00, "transit_fuel", "visa", "Maya", 1, "Transit + fuel"],
+  ["tx-1125-pers", "25", "Running Shoes & Strings", "expense", 96.00, "personal_care", "visa", "Sam", 0, "Allowance"],
+  ["tx-1125-din3", "25", "Veracruz All Natural Tacos", "expense", 81.30, "dining", "visa", "Joint", 0, "Pre-holiday dinner"],
 ];
 
-export const SINKING_GOALS = [
-  { id: "goal-efund", name: "6-Month Emergency Reserve", category: "Safety Net", saved: 16400, target: 24000, monthlyPlan: 400, targetDate: "2028-06", notes: "4.35% APY HYSA ••1104; 3.4 mo core expenses funded." },
-  { id: "goal-auto-ins", name: "January Auto Policy Renewal", category: "True Expense", saved: 740, target: 780, monthlyPlan: 220, targetDate: "2027-01", notes: "95% funded ahead of Jan 15 semi-annual renewal." },
-  { id: "goal-waterheater", name: "Heat-Pump Water Heater", category: "Home Capital", saved: 1480, target: 2600, monthlyPlan: 250, targetDate: "2027-04", notes: "Buying cash before 11-yr tank fails." },
-  { id: "goal-summer-trip", name: "Colorado National Parks Trip", category: "Family Memory", saved: 920, target: 2400, monthlyPlan: 185, targetDate: "2027-07", notes: "Cabin deposit + passes paid cash." },
-];
-
-export const DEBTS = [
-  { id: "debt-patio-card", name: "Roof & Remodel Card", lender: "Civic Credit Line", balance: 4650.00, apr: 21.9, minPayment: 115.00 },
-  { id: "debt-subaru", name: "2023 Family Wagon Auto Loan", lender: "Pecan Creek CU", balance: 6250.00, apr: 6.4, minPayment: 265.00 },
-  { id: "debt-solar", name: "Home Efficiency Loan", lender: "Austin Green Lending", balance: 2150.00, apr: 4.5, minPayment: 85.00 },
-];
-
-export const SEED_TRANSACTIONS = [
-  { id: "tx-1101-inc1", date: "2026-11-01", payee: "City Planning Payroll", type: "income", amount: 2310.00, envelopeId: null, accountId: "checking", member: "Maya", cleared: true, memo: "Paycheck #1 direct deposit" },
-  { id: "tx-1101-inc2", date: "2026-11-01", payee: "Ridgeway Acoustic Payroll", type: "income", amount: 1610.00, envelopeId: null, accountId: "checking", member: "Sam", cleared: true, memo: "Paycheck #1 direct deposit" },
-  { id: "tx-1115-inc3", date: "2026-11-15", payee: "City Planning Payroll", type: "income", amount: 2310.00, envelopeId: null, accountId: "checking", member: "Maya", cleared: true, memo: "Paycheck #2 direct deposit" },
-  { id: "tx-1115-inc4", date: "2026-11-15", payee: "Ridgeway Acoustic Payroll", type: "income", amount: 1610.00, envelopeId: null, accountId: "checking", member: "Sam", cleared: true, memo: "Paycheck #2 direct deposit" },
-  { id: "tx-1101-mtg", date: "2026-11-01", payee: "Pecan Creek Mortgage", type: "expense", amount: 2180.00, envelopeId: "mortgage", accountId: "checking", member: "Joint", cleared: true, memo: "Nov principal, interest & escrow" },
-  { id: "tx-1102-gro1", date: "2026-11-02", payee: "H-E-B Curbside Market", type: "expense", amount: 194.60, envelopeId: "groceries", accountId: "visa", member: "Joint", cleared: true, memo: "Week 1 produce & pantry" },
-  { id: "tx-1103-care", date: "2026-11-03", payee: "Oakwood Early Learning", type: "expense", amount: 980.00, envelopeId: "childcare", accountId: "checking", member: "Joint", cleared: true, memo: "Nov preschool tuition" },
-  { id: "tx-1105-fuel", date: "2026-11-05", payee: "ChargePoint & Shell", type: "expense", amount: 64.50, envelopeId: "transit_fuel", accountId: "visa", member: "Sam", cleared: true, memo: "Fuel + L2 charger" },
-  { id: "tx-1106-din1", date: "2026-11-06", payee: "Tarka Indian Kitchen", type: "expense", amount: 74.80, envelopeId: "dining", accountId: "visa", member: "Joint", cleared: true, memo: "Friday family takeout" },
-  { id: "tx-1108-wat", date: "2026-11-08", payee: "City Water & Recycling", type: "expense", amount: 68.40, envelopeId: "utilities", accountId: "checking", member: "Joint", cleared: true, memo: "Auto-draft utility" },
-  { id: "tx-1109-split1", date: "2026-11-09", payee: "Target Run (Split 1/2)", type: "expense", amount: 168.20, envelopeId: "groceries", accountId: "visa", member: "Maya", cleared: true, splitGroup: "target-1109", memo: "Split: pantry & school snacks" },
-  { id: "tx-1109-split2", date: "2026-11-09", payee: "Target Run (Split 2/2)", type: "expense", amount: 62.80, envelopeId: "kids_activities", accountId: "visa", member: "Maya", cleared: true, splitGroup: "target-1109", memo: "Split: Leo fleece & rain boots" },
-  { id: "tx-1110-auto", date: "2026-11-10", payee: "Pecan Creek Auto Loan", type: "expense", amount: 385.00, envelopeId: "debt_auto", accountId: "checking", member: "Joint", cleared: true, memo: "$265 min + $120 principal" },
-  { id: "tx-1112-fib", date: "2026-11-12", payee: "Bluebonnet Fiber 1Gbps", type: "expense", amount: 70.00, envelopeId: "internet_phone", accountId: "visa", member: "Joint", cleared: true, memo: "Home fiber" },
-  { id: "tx-1112-swim", date: "2026-11-12", payee: "YMCA Youth Aquatics", type: "expense", amount: 64.00, envelopeId: "kids_activities", accountId: "visa", member: "Sam", cleared: true, memo: "Nov Saturday swim" },
-  { id: "tx-1114-card", date: "2026-11-14", payee: "Civic Credit Line Paydown", type: "expense", amount: 310.00, envelopeId: "debt_card", accountId: "checking", member: "Joint", cleared: true, memo: "Avalanche extra principal" },
-  { id: "tx-1115-gro2", date: "2026-11-15", payee: "Mueller Farmers Market", type: "expense", amount: 172.40, envelopeId: "groceries", accountId: "visa", member: "Joint", cleared: true, memo: "Week 3 produce & eggs" },
-  { id: "tx-1116-efund", date: "2026-11-16", payee: "Harborlight HYSA Transfer", type: "expense", amount: 400.00, envelopeId: "emergency_reserve", accountId: "checking", member: "Joint", cleared: true, memo: "Monthly reserve transfer" },
-  { id: "tx-1116-529", date: "2026-11-16", payee: "Vanguard 529 & Roth", type: "expense", amount: 250.00, envelopeId: "college_529", accountId: "checking", member: "Joint", cleared: true, memo: "Auto-invest contribution" },
-  { id: "tx-1117-pet", date: "2026-11-17", payee: "Tomlinson Feed & Hardware", type: "expense", amount: 154.20, envelopeId: "household_supplies", accountId: "visa", member: "Sam", cleared: true, memo: "30lb kibble & detergent" },
-  { id: "tx-1118-elec", date: "2026-11-18", payee: "Austin Energy Co-op", type: "expense", amount: 94.40, envelopeId: "utilities", accountId: "checking", member: "Joint", cleared: true, memo: "282 kWh autumn cycle" },
-  { id: "tx-1119-rx", date: "2026-11-19", payee: "Austin Pediatric & Rx", type: "expense", amount: 92.00, envelopeId: "health_rx", accountId: "visa", member: "Maya", cleared: true, memo: "Copay + prescription" },
-  { id: "tx-1120-rec", date: "2026-11-20", payee: "Thinkery Museum & TV", type: "expense", amount: 98.20, envelopeId: "recreation", accountId: "visa", member: "Joint", cleared: true, memo: "Museum + streaming" },
-  { id: "tx-1121-home", date: "2026-11-21", payee: "Breed & Co Hardware", type: "expense", amount: 118.00, envelopeId: "home_repair", accountId: "visa", member: "Sam", cleared: true, memo: "MERV-13 filters & weatherstrip" },
-  { id: "tx-1122-din2", date: "2026-11-22", payee: "Pinthouse Pizza & Coffee", type: "expense", amount: 112.40, envelopeId: "dining", accountId: "visa", member: "Joint", cleared: true, memo: "Friends lunch + beans" },
-  { id: "tx-1123-gro3", date: "2026-11-23", payee: "H-E-B Fresh Market", type: "expense", amount: 133.20, envelopeId: "groceries", accountId: "visa", member: "Maya", cleared: true, memo: "Week 4 groceries" },
-  { id: "tx-1124-hol", date: "2026-11-24", payee: "Central Market & BookPeople", type: "expense", amount: 284.00, envelopeId: "holiday_gifts", accountId: "visa", member: "Joint", cleared: true, memo: "Thanksgiving turkey & gifts" },
-  { id: "tx-1124-tran2", date: "2026-11-24", payee: "CapMetro & Highway Fuel", type: "expense", amount: 104.00, envelopeId: "transit_fuel", accountId: "visa", member: "Maya", cleared: true, memo: "Transit reload + fuel" },
-  { id: "tx-1125-pers", date: "2026-11-25", payee: "Running Shoes & Strings", type: "expense", amount: 96.00, envelopeId: "personal_care", accountId: "visa", member: "Sam", cleared: false, memo: "Personal allowance" },
-  { id: "tx-1125-din3", date: "2026-11-25", payee: "Veracruz All Natural Tacos", type: "expense", amount: 81.30, envelopeId: "dining", accountId: "visa", member: "Joint", cleared: false, memo: "Pre-holiday dinner out" },
-
-  { id: "tx-1001-inc", date: "2026-10-01", payee: "October Payroll #1", type: "income", amount: 3920.00, envelopeId: null, accountId: "checking", member: "Joint", cleared: true, memo: "Oct 1 net payroll" },
-  { id: "tx-1015-inc", date: "2026-10-15", payee: "October Payroll #2", type: "income", amount: 3920.00, envelopeId: null, accountId: "checking", member: "Joint", cleared: true, memo: "Oct 15 net payroll" },
-  { id: "tx-1001-mtg", date: "2026-10-01", payee: "Pecan Creek Mortgage", type: "expense", amount: 2180.00, envelopeId: "mortgage", accountId: "checking", member: "Joint", cleared: true, memo: "Oct housing draft" },
-  { id: "tx-1003-care", date: "2026-10-03", payee: "Oakwood Early Learning", type: "expense", amount: 980.00, envelopeId: "childcare", accountId: "checking", member: "Joint", cleared: true, memo: "Oct tuition" },
-  { id: "tx-1012-gro", date: "2026-10-12", payee: "H-E-B Monthly Groceries", type: "expense", amount: 756.00, envelopeId: "groceries", accountId: "visa", member: "Joint", cleared: true, memo: "Oct total grocery runs" },
-  { id: "tx-1018-utl", date: "2026-10-18", payee: "Austin Energy & Water", type: "expense", amount: 241.80, envelopeId: "utilities", accountId: "checking", member: "Joint", cleared: true, memo: "Oct utilities" },
-  { id: "tx-1022-din", date: "2026-10-22", payee: "Neighborhood Restaurants", type: "expense", amount: 246.00, envelopeId: "dining", accountId: "visa", member: "Joint", cleared: true, memo: "Oct dining total" },
-
-  { id: "tx-0901-inc", date: "2026-09-01", payee: "September Payroll #1", type: "income", amount: 3920.00, envelopeId: null, accountId: "checking", member: "Joint", cleared: true, memo: "Sep 1 net payroll" },
-  { id: "tx-0915-inc", date: "2026-09-15", payee: "September Payroll #2", type: "income", amount: 3920.00, envelopeId: null, accountId: "checking", member: "Joint", cleared: true, memo: "Sep 15 net payroll" },
-  { id: "tx-0901-mtg", date: "2026-09-01", payee: "Pecan Creek Mortgage", type: "expense", amount: 2180.00, envelopeId: "mortgage", accountId: "checking", member: "Joint", cleared: true, memo: "Sep housing draft" },
-  { id: "tx-0914-gro", date: "2026-09-14", payee: "H-E-B & Market Runs", type: "expense", amount: 745.50, envelopeId: "groceries", accountId: "visa", member: "Joint", cleared: true, memo: "Sep grocery runs" },
-];
+export const SEED_TRANSACTIONS = NOV_TX_ROWS.map(([id, day, payee, type, amount, envelopeId, accountId, member, cleared, memo, splitGroup]) => ({
+  id, date: `2026-11-${day}`, payee, type, amount, envelopeId, accountId, member,
+  cleared: Boolean(cleared), memo, ...(splitGroup ? { splitGroup } : {}),
+}));

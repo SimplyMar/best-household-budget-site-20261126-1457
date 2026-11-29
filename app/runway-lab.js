@@ -50,10 +50,10 @@ export function renderReserveForecastSvg(projection) {
   const targetY = yAt(24000);
 
   return `<svg viewBox="0 0 ${W} ${H}" class="chart-svg" role="img" aria-label="12-month emergency reserve forecast">
-    <line x1="${pad.left}" y1="${targetY.toFixed(1)}" x2="${W - pad.right}" y2="${targetY.toFixed(1)}" stroke="#b87c22" stroke-dasharray="5 4"/>
-    <text x="${W - pad.right - 4}" y="${(targetY - 5).toFixed(1)}" text-anchor="end" fill="#7e520c" font-size="10.5" font-weight="700">6-Mo Target ($24k)</text>
-    <path d="${line}" fill="none" stroke="#163d2f" stroke-width="2.7" stroke-linecap="round"/>
-    <text x="${pad.left}" y="${H - 6}" fill="#54625a" font-size="10.5">Now (${formatCompactMoney(vals[0])})</text>
-    <text x="${W - pad.right}" y="${H - 6}" text-anchor="end" fill="#163d2f" font-size="10.5" font-weight="700">+12 Mo (${formatCompactMoney(vals[vals.length - 1])})</text>
+    <line x1="${pad.left}" y1="${targetY.toFixed(1)}" x2="${W - pad.right}" y2="${targetY.toFixed(1)}" stroke="#b5791f" stroke-dasharray="5 4"/>
+    <text x="${W - pad.right - 4}" y="${(targetY - 5).toFixed(1)}" text-anchor="end" fill="#7e520c" font-size="11" font-weight="700">6-Mo Target ($24k)</text>
+    <path d="${line}" fill="none" stroke="#153b2d" stroke-width="2.8" stroke-linecap="round"/>
+    <text x="${pad.left}" y="${H - 6}" fill="#4f5e56" font-size="11">Now (${formatCompactMoney(vals[0])})</text>
+    <text x="${W - pad.right}" y="${H - 6}" text-anchor="end" fill="#153b2d" font-size="11" font-weight="700">+12 Mo (${formatCompactMoney(vals[vals.length - 1])})</text>
   </svg>`;
 }

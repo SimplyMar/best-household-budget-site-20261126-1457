@@ -1,7 +1,6 @@
 // Household What-If & Emergency Runway Stress-Test Lab (#/planner).
 
 import { formatMoney } from "./budget-math.js";
-import { escapeHtml } from "./charts.js";
 import { projectWhatIfScenario, renderReserveForecastSvg } from "./runway-lab.js";
 
 export function renderPlannerPage(state, summary) {
@@ -12,7 +11,7 @@ export function renderPlannerPage(state, summary) {
   <section class="page-hero-bar">
     <div>
       <h1 class="page-title">What-If Runway Lab</h1>
-      <p class="page-sub">Stress-test a single-income stretch, food inflation, or new fixed costs against your 12-month cash reserve.</p>
+      <p class="page-sub">Stress-test a single-income stretch, food inflation, or new fixed costs against your 12-month emergency reserve.</p>
     </div>
     <div class="filter-pills">
       <button type="button" class="pill-btn ${w.preset === "baseline" ? "active" : ""}" data-action="apply-preset" data-preset="baseline">Baseline</button>
@@ -68,7 +67,7 @@ export function renderPlannerPage(state, summary) {
         <strong>Household Action Playbook:</strong>
         ${proj.sustainable
           ? `At <strong>${formatMoney(proj.monthlySurplus, true)}/mo</strong> surplus, the Mercer-Lin family hits the $24,000 6-month target while preserving sinking funds.`
-          : `In a <strong>${formatMoney(proj.monthlySurplus)}/mo</strong> shortfall, pause extra debt principal ($315/mo) and cut discretionary envelopes to stretch HYSA across <strong>${proj.runwayMonths} months</strong>.`}
+          : `In a <strong>${formatMoney(proj.monthlySurplus)}/mo</strong> shortfall, pause extra debt principal ($245/mo) and cut discretionary envelopes to stretch HYSA across <strong>${proj.runwayMonths} months</strong>.`}
       </div>
     </section>
   </div>`;
